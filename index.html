@@ -61,7 +61,15 @@
     input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
     .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #ffffff !important; color: #000000 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      main { max-width: 100% !important; padding: 0 !important; }
+      .table-scroll { overflow: visible !important; }
+      table { min-width: 0 !important; width: 100% !important; font-size: 11px !important; }
+      th, td { padding: 4px 6px !important; }
+      .shadow-sm, .shadow-md { box-shadow: none !important; }
     }
   </style>
 </head>
@@ -79,7 +87,7 @@
             ระบบรายงานความต้องการและผลการบริหารจัดการปุ๋ย กยท.
           </h1>
           <p class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">
-            การยางแห่งประเทศไทย (ฝ่ายส่งเสริมและพัฒนาการผลิต) • โครงการปลูกแทนสวนยาง • 7 เขต / 45 จังหวัด / 99 สาขา
+            ฝ่ายส่งเสริมและพัฒนาการผลิต กองส่งเสริมการปลูกแทนและปลูกใหม่ • การบริหารจัดการปุ๋ยปลูกแทนฯ • 7 เขต / 45 จังหวัด / 99 สาขา
           </p>
         </div>
       </div>
@@ -147,21 +155,41 @@
 
     <!-- TAB 1: OVERVIEW (DRILL-DOWN STYLE) -->
     <section id="tab-overview" class="space-y-5">
-      <!-- Display Unit Switcher Bar -->
-      <div class="bg-white rounded-xl border border-slate-200 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-700">
-          <i data-lucide="scale" class="w-4 h-4 text-emerald-700"></i>
-          <span class="font-semibold">หน่วยแสดงผลปริมาณปุ๋ย (KPI / กราฟ / ตารางสรุป):</span>
+      <!-- Print-only formal header -->
+      <div class="hidden print-only border-b-2 border-emerald-900 pb-2 mb-3">
+        <div class="text-base font-bold text-emerald-950">รายงานความต้องการและผลการบริหารจัดการปุ๋ย กยท.</div>
+        <div class="text-xs text-slate-700">ฝ่ายส่งเสริมและพัฒนาการผลิต กองส่งเสริมการปลูกแทนและปลูกใหม่ • การบริหารจัดการปุ๋ยปลูกแทนฯ • <span id="printRoundMeta"></span></div>
+      </div>
+
+      <!-- Display Unit Switcher + Dashboard Export / Print / Import Bar -->
+      <div class="no-print bg-white rounded-xl border border-slate-200 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 text-xs sm:text-sm text-slate-700">
+            <i data-lucide="scale" class="w-4 h-4 text-emerald-700"></i>
+            <span class="font-semibold">หน่วยแสดงผล:</span>
+          </div>
+          <div class="inline-flex bg-slate-100 border border-slate-200 p-1 rounded-lg gap-1" role="group" aria-label="เลือกหน่วยแสดงผลปริมาณปุ๋ย">
+            <button type="button" data-display-unit="ton" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition bg-emerald-800 text-white shadow-sm">
+              ตัน
+            </button>
+            <button type="button" data-display-unit="bag50" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
+              กระสอบ (50 กก.)
+            </button>
+            <button type="button" data-display-unit="kg" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
+              กิโลกรัม (กก.)
+            </button>
+          </div>
         </div>
-        <div class="inline-flex bg-slate-100 border border-slate-200 p-1 rounded-lg gap-1" role="group" aria-label="เลือกหน่วยแสดงผลปริมาณปุ๋ย">
-          <button type="button" data-display-unit="ton" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition bg-emerald-800 text-white shadow-sm">
-            ตัน
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openImportExcelBtn" type="button" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-semibold px-3 py-1.5 rounded-lg text-xs sm:text-sm transition">
+            <i data-lucide="file-up" class="w-4 h-4 text-amber-700"></i> นำเข้าไฟล์ Excel
           </button>
-          <button type="button" data-display-unit="bag50" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
-            กระสอบ (50 กก.)
+          <button id="exportDashboardExcelBtn" type="button" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-semibold px-3 py-1.5 rounded-lg text-xs sm:text-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700"></i> ส่งออก Excel
           </button>
-          <button type="button" data-display-unit="kg" class="display-unit-btn px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
-            กิโลกรัม (กก.)
+          <button id="printDashboardPdfBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold px-3 py-1.5 rounded-lg text-xs sm:text-sm shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ / PDF
           </button>
         </div>
       </div>
@@ -239,7 +267,7 @@
               <p class="text-xs text-slate-500 mt-0.5">คลิกชื่อเขตหรือจังหวัดเพื่อเจาะลึกลงไป หรือกดปุ่ม “กรอก/แก้ไข” ที่แถวสาขาเพื่อบันทึกข้อมูลทันที</p>
             </div>
             <!-- Level Switch Pills -->
-            <div class="inline-flex bg-slate-200/80 p-1 rounded-lg gap-1 self-start">
+            <div class="no-print inline-flex bg-slate-200/80 p-1 rounded-lg gap-1 self-start">
               <button type="button" data-drill="region" class="drill-pill drill-pill-active px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition">
                 รายเขต (<span id="countRegions">7</span> เขต)
               </button>
@@ -253,7 +281,7 @@
           </div>
 
           <!-- Filter Row -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <select id="filterRegion" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
               <option value="">ทุกเขต (7 เขต)</option>
             </select>
@@ -297,8 +325,13 @@
               กรอก <span class="font-semibold text-emerald-800">เฟส 1 (ซ้าย)</span> และ <span class="font-semibold text-blue-800">เฟส 2 (ขวา)</span> ในแถวเดียวกันได้เลย — เฟสที่ยังไม่เปิดหรือปิดรับแล้วจะเป็นสีเทา
             </p>
           </div>
-          <div id="selectedFormulaBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold self-start">
-            สูตรปุ๋ยเคมี: -
+          <div class="flex flex-wrap items-center gap-2 self-start">
+            <button id="openImportExcelBtnEntry" type="button" class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition">
+              <i data-lucide="file-up" class="w-3.5 h-3.5 text-amber-700"></i> นำเข้าข้อมูลจากไฟล์ Excel
+            </button>
+            <div id="selectedFormulaBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold">
+              สูตรปุ๋ยเคมี: -
+            </div>
           </div>
         </div>
 
@@ -556,7 +589,7 @@
               เปลี่ยนรหัสผ่านผู้ดูแลระบบ (ส่วนกลาง)
             </h3>
             <div class="flex gap-2">
-              <input id="newAdminPinInput" type="password" placeholder="รหัสผ่านใหม่ (ค่าเริ่มต้น: raot2569)" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <input id="newAdminPinInput" type="password" placeholder="กรอกรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
               <button id="saveAdminPinBtn" type="button" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition">อัปเดต</button>
             </div>
           </div>
@@ -605,7 +638,7 @@
       <p class="text-xs text-slate-600">ใช้สำหรับส่วนกลางเพื่อดูข้อมูลย้อนหลัง เปิด/ปิดรอบรายงาน ติดตามสาขาที่ยังไม่ส่ง และส่งออกวาระบอร์ด</p>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่านส่วนกลาง</label>
-        <input id="adminPinInput" type="password" placeholder="กรอกรหัสผ่าน (ค่าเริ่มต้น: raot2569)" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        <input id="adminPinInput" type="password" placeholder="กรอกรหัสผ่านส่วนกลาง" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
         <p id="adminPinError" class="hidden text-xs text-rose-600 font-medium mt-1">รหัสผ่านไม่ถูกต้อง</p>
       </div>
       <div class="flex justify-end gap-2">
@@ -716,6 +749,69 @@
       <div class="flex justify-end gap-2">
         <button type="button" data-close-modal="createRoundModal" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium">ยกเลิก</button>
         <button id="saveNewRoundBtn" type="button" class="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">สร้างรอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SMART EXCEL IMPORT -->
+  <div id="importExcelModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-emerald-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i data-lucide="file-up" class="w-5 h-5 text-amber-300"></i>
+          นำเข้าและอัปเดตข้อมูลจากไฟล์ Excel (.xlsx / .xls / .csv)
+        </h3>
+        <button type="button" data-close-modal="importExcelModal" class="text-emerald-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 text-sm">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1">
+          <div><strong>รอบเป้าหมายที่จะนำเข้า:</strong> <span id="importTargetRoundLabel" class="font-bold text-emerald-800"></span></div>
+          <div>• รองรับทั้ง <strong>ไฟล์ Google Sheets / Excel แบบฟอร์มเดิมของ กยท.</strong> (เช่น รายงานต้นฝน/ปลายฝน ที่มีแท็บรายเขต ข.น. – ข.ตล. หรือไฟล์แยกเฉพาะเขต) และ <strong>ไฟล์ตารางที่ส่งออกจากเว็บนี้</strong></div>
+          <div>• ระบบจะดึงเฉพาะคอลัมน์ที่มีข้อมูล (ช่องที่ไม่มีจะเว้นว่างไว้ให้แก้ไขเพิ่มเติมผ่านเว็บได้) และจะ <strong>เขียนทับเฉพาะสาขาที่มีข้อมูลในไฟล์</strong> ส่วนสาขาอื่นยังคงข้อมูลเดิมไว้ครบถ้วน</div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex-1 min-w-[220px] cursor-pointer border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-emerald-50/40 rounded-xl p-4 text-center transition">
+            <div class="flex flex-col items-center gap-1.5">
+              <i data-lucide="upload-cloud" class="w-7 h-7 text-emerald-700"></i>
+              <span class="font-semibold text-emerald-900 text-sm">คลิกเพื่อเลือกไฟล์ Excel (.xlsx / .xls / .csv)</span>
+              <span id="importFileNameDisplay" class="text-xs text-slate-500">ยังไม่ได้เลือกไฟล์</span>
+            </div>
+            <input id="importExcelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+          <button id="downloadImportTemplateBtn" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-4 h-4 text-emerald-700"></i> ดาวน์โหลดไฟล์ต้นแบบ
+          </button>
+        </div>
+
+        <div id="importPreviewBox" class="hidden space-y-3">
+          <div id="importSummaryBanner" class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950 font-medium"></div>
+          <div id="importUnmatchedWarn" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950"></div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                <tr>
+                  <th class="px-2.5 py-2 text-left">เขต / จังหวัด / สาขา</th>
+                  <th class="px-2.5 py-2 text-right">ซื้อเอง</th>
+                  <th class="px-2.5 py-2 text-right">โอนสิทธิฯ</th>
+                  <th class="px-2.5 py-2 text-right">เคมี (ตัน)</th>
+                  <th class="px-2.5 py-2 text-center">สถาบันฯ</th>
+                  <th class="px-2.5 py-2 text-center">สถานะเดิม</th>
+                </tr>
+              </thead>
+              <tbody id="importPreviewTbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-500">ตรวจสอบตัวอย่างด้านบนก่อนกดยืนยัน</span>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close-modal="importExcelModal" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50">ยกเลิก</button>
+          <button id="confirmImportExcelBtn" type="button" disabled class="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white text-sm font-bold shadow transition">ยืนยันนำเข้าข้อมูล</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1277,6 +1373,8 @@
       $('kpiReportedBranches').textContent = `${reportedCount} / ${allBranches.length} สาขา`;
       $('kpiReportedPct').textContent = `ความคืบหน้า ${fmtDec(pct, 1)}%`;
       $('kpiReportedBar').style.width = `${Math.min(100, pct)}%`;
+      const pm = $('printRoundMeta');
+      if (pm) pm.textContent = `${round.title} • พิมพ์เมื่อ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })} • หน่วย: ${getDisplayUnitMeta().fullLabel}`;
 
       $('kpiFarmersTotal').textContent = `${fmtInt(totalP1Self + totalP1Trans)} ราย`;
       $('kpiFarmersSub').textContent = `ประมาณการ ${fmtInt(estFarmersTotal)} ราย`;
@@ -1529,7 +1627,7 @@
           <th class="px-3 py-2.5 text-right">จ่ายจริงเคมี (${uMeta.label})</th>
           <th class="px-3 py-2.5 text-right">อินทรีย์ (${uMeta.label}) / น้ำหมักฯ (ลิตร)</th>
           <th class="px-3 py-2.5 text-center">สถาบันฯ</th>
-          <th class="px-3 py-2.5 text-center">ดำเนินการ</th>
+          <th class="no-print px-3 py-2.5 text-center">ดำเนินการ</th>
         </tr>`;
 
         const rows = allBranches.map(b => ({ b, m: computeBranchMetrics(subs[b.key]) }))
@@ -1567,7 +1665,7 @@
             <td class="px-3 py-2.5 text-right tabular-nums font-semibold text-blue-800">${fmtQtyFromTons(m.p2ChemTons)}</td>
             <td class="px-3 py-2.5 text-right tabular-nums text-xs">${fmtQtyFromTons(m.p1OrgTons)} / ${fmtInt(m.p1BioL)}</td>
             <td class="px-3 py-2.5 text-center tabular-nums">${m.instCount}</td>
-            <td class="px-3 py-2.5 text-center">
+            <td class="no-print px-3 py-2.5 text-center">
               <button type="button" data-edit-branch="${esc(b.key)}" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shadow-sm">
                 กรอก/แก้ไข
               </button>
@@ -2391,6 +2489,508 @@
     }
 
     // =========================================================================
+    // 9B. DASHBOARD EXPORT (CURRENT VIEW & UNIT) + SMART EXCEL IMPORTER
+    // =========================================================================
+    function exportDashboardCurrentViewXlsx() {
+      if (typeof XLSX === 'undefined') { showToast('ไม่พบไลบรารี Excel กรุณาตรวจสอบอินเทอร์เน็ต', true); return; }
+      const round = getCurrentRound();
+      const uMeta = getDisplayUnitMeta();
+      const allBranches = getAllBranchesFlat();
+      const subs = round.submissions || {};
+      const regF = $('filterRegion').value;
+      const provF = $('filterProvince').value;
+      const statF = $('filterStatus').value;
+      const q = ($('filterSearch').value || '').trim().toLowerCase();
+
+      const wb = XLSX.utils.book_new();
+      let sheetName = 'สรุปภาพรวม';
+      let rows = [];
+
+      if (currentDrillLevel === 'region') {
+        sheetName = 'สรุปรายเขต';
+        Object.values(state.master).forEach(r => {
+          if (regF && r.code !== regF) return;
+          if (q && !(r.code + r.name).toLowerCase().includes(q)) return;
+          let totalBr = 0, repBr = 0, p1Self = 0, p1Trans = 0, p1ChemT = 0, p2ChemT = 0, p1OrgT = 0, p1BioL = 0;
+          const instSet = new Set();
+          Object.entries(r.provinces).forEach(([prov, brs]) => {
+            brs.forEach(br => {
+              totalBr++;
+              const m = computeBranchMetrics(subs[branchKey(r.code, prov, br)]);
+              if (m.status !== 'missing') repBr++;
+              p1Self += m.p1Self; p1Trans += m.p1Trans;
+              p1ChemT += m.p1ChemTons; p2ChemT += m.p2ChemTons;
+              p1OrgT += m.p1OrgTons; p1BioL += m.p1BioL;
+              m.instNames.forEach(n => instSet.add(n));
+            });
+          });
+          rows.push({
+            'เขต': r.code,
+            'ชื่อเขต': r.name,
+            'สูตรปุ๋ยเคมี': r.formula,
+            'สาขาที่ส่ง/ทั้งหมด': `${repBr}/${totalBr}`,
+            'ประมาณการ (ราย)': Math.round(num(r.estFarmers)),
+            'ซื้อเองเฟส1 (ราย)': p1Self,
+            'โอนสิทธิเฟส1 (ราย)': p1Trans,
+            'รวมเฟส1 (ราย)': p1Self + p1Trans,
+            [`เคมีประมาณการ (${uMeta.label})`]: +uMeta.fromTons(num(r.estTons)).toFixed(2),
+            [`แผนเคมีเฟส1 (${uMeta.label})`]: +uMeta.fromTons(p1ChemT).toFixed(2),
+            [`จ่ายจริงเคมีเฟส2 (${uMeta.label})`]: +uMeta.fromTons(p2ChemT).toFixed(2),
+            [`อินทรีย์ (${uMeta.label})`]: +uMeta.fromTons(p1OrgT).toFixed(2),
+            'น้ำหมักฯ (ลิตร)': Math.round(p1BioL),
+            'จำนวนสถาบันฯ': instSet.size
+          });
+        });
+      } else if (currentDrillLevel === 'province') {
+        sheetName = 'สรุปรายจังหวัด';
+        const provMap = {};
+        allBranches.forEach(b => {
+          if (regF && b.region !== regF) return;
+          if (provF && b.province !== provF) return;
+          const m = computeBranchMetrics(subs[b.key]);
+          if (statF && m.status !== statF) return;
+          if (q && !(b.province + b.branch + b.region + m.instNames.join(' ')).toLowerCase().includes(q)) return;
+          const pk = `${b.region}|${b.province}`;
+          if (!provMap[pk]) provMap[pk] = { region: b.region, province: b.province, total: 0, rep: 0, p1Self: 0, p1Trans: 0, p1ChemT: 0, p2ChemT: 0, p1OrgT: 0, p1BioL: 0, instSet: new Set() };
+          const pm = provMap[pk];
+          pm.total++; if (m.status !== 'missing') pm.rep++;
+          pm.p1Self += m.p1Self; pm.p1Trans += m.p1Trans;
+          pm.p1ChemT += m.p1ChemTons; pm.p2ChemT += m.p2ChemTons;
+          pm.p1OrgT += m.p1OrgTons; pm.p1BioL += m.p1BioL;
+          m.instNames.forEach(n => pm.instSet.add(n));
+        });
+        rows = Object.values(provMap).map(p => ({
+          'เขต': p.region,
+          'จังหวัด': p.province,
+          'สาขาที่ส่ง/ทั้งหมด': `${p.rep}/${p.total}`,
+          'ซื้อเองเฟส1 (ราย)': p.p1Self,
+          'โอนสิทธิเฟส1 (ราย)': p.p1Trans,
+          'รวมเฟส1 (ราย)': p.p1Self + p.p1Trans,
+          [`แผนเคมีเฟส1 (${uMeta.label})`]: +uMeta.fromTons(p.p1ChemT).toFixed(2),
+          [`จ่ายจริงเคมีเฟส2 (${uMeta.label})`]: +uMeta.fromTons(p.p2ChemT).toFixed(2),
+          [`อินทรีย์ (${uMeta.label})`]: +uMeta.fromTons(p.p1OrgT).toFixed(2),
+          'น้ำหมักฯ (ลิตร)': Math.round(p.p1BioL),
+          'จำนวนสถาบันฯ': p.instSet.size
+        }));
+      } else {
+        sheetName = 'สรุปรายสาขา';
+        allBranches.forEach(b => {
+          if (regF && b.region !== regF) return;
+          if (provF && b.province !== provF) return;
+          const m = computeBranchMetrics(subs[b.key]);
+          if (statF && m.status !== statF) return;
+          if (q && !(b.region + b.province + b.branch + m.instNames.join(' ')).toLowerCase().includes(q)) return;
+          rows.push({
+            'เขต': b.region,
+            'จังหวัด': b.province,
+            'สาขา': b.branch,
+            'สูตร': b.formula,
+            'สถานะ': m.status === 'complete' ? 'ครบ 2 เฟส' : (m.status === 'p1' ? 'บันทึกแล้วบางส่วน' : 'ยังไม่บันทึก'),
+            'ซื้อเองเฟส1 (ราย)': m.p1Self,
+            'โอนสิทธิเฟส1 (ราย)': m.p1Trans,
+            'รวมเฟส1 (ราย)': m.p1Total,
+            [`แผนเคมีเฟส1 (${uMeta.label})`]: +uMeta.fromTons(m.p1ChemTons).toFixed(2),
+            [`จ่ายจริงเคมีเฟส2 (${uMeta.label})`]: +uMeta.fromTons(m.p2ChemTons).toFixed(2),
+            [`อินทรีย์ (${uMeta.label})`]: +uMeta.fromTons(m.p1OrgTons).toFixed(2),
+            'น้ำหมักฯ (ลิตร)': Math.round(m.p1BioL),
+            'จำนวนสถาบันฯ': m.instCount,
+            'ช่วงตรวจสวน': m.inspectionPeriod || '-',
+            'หมายเหตุ': m.remark || ''
+          });
+        });
+      }
+
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'หมายเหตุ': 'ไม่พบข้อมูลตามเงื่อนไขที่เลือก' }]);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, `แดชบอร์ดปุ๋ย_${sheetName}_${round.id}.xlsx`);
+      showToast(`ส่งออกไฟล์ Excel (${sheetName}) เรียบร้อยแล้ว`);
+    }
+
+    // --- Smart Excel Importer ---
+    let pendingImportMap = null;
+
+    function normalizeThaiPlace(s) {
+      let t = String(s == null ? '' : s).trim();
+      if (!t || /^[-–—]+$/.test(t)) return '';
+      t = t.replace(/^(กยท\.ส\.|กยท\.จ\.|กยท\.ข\.|สาขา|จังหวัด|จ\.|อ\.)\s*/g, '');
+      t = t.replace(/นครศรีฯ/g, 'นครศรีธรรมราช').replace(/สุราษฎร์ฯ/g, 'สุราษฎร์ธานี');
+      t = t.replace(/\s+/g, '');
+      return t;
+    }
+
+    function parseLooseNum(v) {
+      if (v === '' || v == null) return '';
+      if (typeof v === 'number') return isNaN(v) ? '' : v;
+      const cleaned = String(v).replace(/,/g, '').replace(/บาท|กก\.|ลิตร|ราย|ตัน|กระสอบ/g, '').trim();
+      if (!cleaned || /^[-–—]+$/.test(cleaned)) return '';
+      const m = cleaned.match(/-?\d+(\.\d+)?/);
+      if (!m) return '';
+      const n = parseFloat(m[0]);
+      return isNaN(n) ? '' : n;
+    }
+
+    function parseLooseText(v) {
+      if (v == null) return '';
+      if (v instanceof Date) {
+        return v.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+      const s = String(v).trim();
+      if (/^[-–—]+$/.test(s)) return '';
+      return s;
+    }
+
+    function resolveMasterBranch(sheetRegionHint, rawProv, rawBranch) {
+      const pNorm = normalizeThaiPlace(rawProv);
+      const bNorm = normalizeThaiPlace(rawBranch);
+      if (!pNorm && !bNorm) return null;
+      if (/^รวม/.test(pNorm) || /^รวม/.test(bNorm) || /^หมายเหตุ/.test(pNorm)) return null;
+
+      const candidate = bNorm || pNorm;
+      const all = getAllBranchesFlat();
+      const pool = (sheetRegionHint && state.master[sheetRegionHint])
+        ? all.filter(x => x.region === sheetRegionHint)
+        : all;
+
+      const findIn = (list) => {
+        // 1. Exact branch + province
+        if (pNorm && bNorm) {
+          let hit = list.find(x => normalizeThaiPlace(x.branch) === bNorm && normalizeThaiPlace(x.province) === pNorm);
+          if (hit) return hit;
+        }
+        // 2. Exact branch
+        let hit = list.find(x => normalizeThaiPlace(x.branch) === candidate);
+        if (hit) return hit;
+        // 3. With or without เมือง prefix
+        hit = list.find(x => normalizeThaiPlace(x.branch) === ('เมือง' + candidate) || normalizeThaiPlace(x.branch).replace(/^เมือง/, '') === candidate.replace(/^เมือง/, ''));
+        if (hit) return hit;
+        // 4. Exact province when province has 1 branch
+        if (pNorm) {
+          const sameProv = list.filter(x => normalizeThaiPlace(x.province) === pNorm);
+          if (sameProv.length === 1) return sameProv[0];
+        }
+        // 5. Substring match
+        if (candidate.length >= 3) {
+          hit = list.find(x => {
+            const bn = normalizeThaiPlace(x.branch);
+            return bn.includes(candidate) || candidate.includes(bn);
+          });
+          if (hit) return hit;
+        }
+        return null;
+      };
+
+      return findIn(pool) || findIn(all);
+    }
+
+    function parseUploadedExcelWorkbook(wb) {
+      const imported = {}; // key -> submission object
+      const unmatched = [];
+      let detectedFormats = new Set();
+
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (!rows || rows.length < 2) return;
+
+        // Determine region hint from sheet name or title row
+        const cleanSheet = sheetName.trim();
+        let regionHint = state.master[cleanSheet] ? cleanSheet : '';
+        if (!regionHint) {
+          const titleStr = (rows[0] || []).join(' ');
+          Object.keys(state.master).forEach(code => {
+            if (titleStr.includes(code)) regionHint = code;
+          });
+        }
+
+        // Check if Format B (Flat Export Table from our app)
+        const r0Str = (rows[0] || []).map(x => String(x || '').trim());
+        const isFlatFormat = r0Str.includes('เขต') && r0Str.includes('จังหวัด') && r0Str.includes('สาขา');
+
+        if (isFlatFormat) {
+          detectedFormats.add('ตารางมาตรฐานเว็บแอป');
+          const idx = name => r0Str.indexOf(name);
+          for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            const regRaw = parseLooseText(r[idx('เขต')]);
+            const provRaw = parseLooseText(r[idx('จังหวัด')]);
+            const brRaw = parseLooseText(r[idx('สาขา')]);
+            const matched = resolveMasterBranch(regRaw || regionHint, provRaw, brRaw);
+            if (!matched) {
+              if (provRaw || brRaw) unmatched.push(`${sheetName} แถว ${i + 1}: ${provRaw} / ${brRaw}`);
+              continue;
+            }
+            const key = matched.key;
+            if (!imported[key]) {
+              imported[key] = {
+                region: matched.region, province: matched.province, branch: matched.branch,
+                p1SelfBuy: Math.round(num(parseLooseNum(r[idx('เฟส1_ซื้อเอง_ราย')]))),
+                p1Transfer: Math.round(num(parseLooseNum(r[idx('เฟส1_โอนสิทธิ_ราย')]))),
+                p2SelfBuyActual: parseLooseNum(r[idx('เฟส2_ซื้อเองจริง_ราย')]),
+                p2InspectionPeriod: parseLooseText(r[idx('ช่วงตรวจสวน')]),
+                branchRemark: parseLooseText(r[idx('หมายเหตุ')]),
+                updatedAt: new Date().toISOString(),
+                institutions: []
+              };
+            }
+            const instName = parseLooseText(r[idx('สถาบัน_กลุ่มเกษตรกร')]);
+            const chemKg = parseLooseNum(r[idx('เคมี_แผน_กก')]);
+            const orgKg = parseLooseNum(r[idx('อินทรีย์_แผน_กก')]);
+            const bioL = parseLooseNum(r[idx('น้ำหมัก_แผน_ลิตร')]);
+            if (instName || chemKg !== '' || orgKg !== '' || bioL !== '') {
+              let mode = parseLooseText(r[idx('รูปแบบอินทรีย์_น้ำหมัก')]) || 'none';
+              if (!['none', 'org_only', 'bio_only', 'both'].includes(mode)) {
+                mode = (num(orgKg) > 0 && num(bioL) > 0) ? 'both' : (num(orgKg) > 0 ? 'org_only' : (num(bioL) > 0 ? 'bio_only' : 'none'));
+              }
+              const inst = makeEmptyInst();
+              inst.name = instName;
+              inst.phone = parseLooseText(r[idx('เบอร์โทร')]);
+              inst.p1TransferFarmers = parseLooseNum(r[idx('เฟส1_โอนสิทธิสถาบันนี้_ราย')]);
+              inst.chemBrand = parseLooseText(r[idx('เคมี_ยี่ห้อ')]);
+              inst.chemOfferPrice = parseLooseNum(r[idx('เคมี_เสนอ_บาท')]);
+              inst.chemMarketPrice = parseLooseNum(r[idx('เคมี_ตลาด_บาท')]);
+              inst.chemQtyKg = chemKg; inst.chemQtyRaw = chemKg; inst.chemQtyUnit = 'kg';
+              inst.orgBioMode = mode;
+              inst.orgQtyKg = orgKg; inst.orgQtyRaw = orgKg; inst.orgQtyUnit = 'kg';
+              inst.bioQtyLiter = bioL;
+              inst.p2TransferFarmers = parseLooseNum(r[idx('เฟส2_โอนสิทธิจริง_ราย')]);
+              inst.p2ChemQtyKg = parseLooseNum(r[idx('เฟส2_เคมีจริง_กก')]); inst.p2ChemQtyRaw = inst.p2ChemQtyKg; inst.p2ChemQtyUnit = 'kg';
+              inst.p2OrgQtyKg = parseLooseNum(r[idx('เฟส2_อินทรีย์จริง_กก')]); inst.p2OrgQtyRaw = inst.p2OrgQtyKg; inst.p2OrgQtyUnit = 'kg';
+              inst.p2BioQtyLiter = parseLooseNum(r[idx('เฟส2_น้ำหมักจริง_ลิตร')]);
+              imported[key].institutions.push(inst);
+            }
+          }
+          return;
+        }
+
+        // Check if Format A (Legacy Google Sheet / Excel format: look for header row with กยท.จ. / กยท.ส.)
+        let headerRowIdx = -1;
+        for (let i = 0; i < Math.min(8, rows.length); i++) {
+          const joined = (rows[i] || []).join(' ');
+          if (joined.includes('กยท.จ.') && (joined.includes('ปุ๋ยเคมี') || joined.includes('กยท.ส.'))) {
+            headerRowIdx = i;
+            break;
+          }
+        }
+        if (headerRowIdx === -1) return; // Skip stray/empty sheets like ชีต1, ชีต4
+
+        detectedFormats.add('แบบฟอร์ม Google Sheets เดิม กยท.');
+        const startRow = headerRowIdx + 2; // Skip 2-row header
+        let lastProv = '';
+        let lastBranch = '';
+
+        for (let i = startRow; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || !r.some(v => String(v || '').trim() !== '')) continue;
+
+          const c0 = parseLooseText(r[0]); // กยท.จ.
+          const c1 = parseLooseText(r[1]); // กยท.ส.
+          if (/^รวม/.test(c0) || /^รวม/.test(c1)) continue;
+
+          if (c0) {
+            lastProv = c0;
+            if (c1) lastBranch = c1;
+            else lastBranch = '';
+          } else if (c1) {
+            lastBranch = c1;
+          }
+
+          // Check if row actually has any data values
+          const chemPrice = parseLooseNum(r[2]);
+          const chemKg = parseLooseNum(r[3]);
+          const chemBrand = parseLooseText(r[4]);
+          const orgPrice = parseLooseNum(r[5]);
+          const orgKg = parseLooseNum(r[6]);
+          const orgBrand = parseLooseText(r[7]);
+          const bioL = parseLooseNum(r[8]);
+          const selfBuy = parseLooseNum(r[9]);
+          const transfer = parseLooseNum(r[10]);
+          const instName = parseLooseText(r[12]);
+          const phone = parseLooseText(r[13]);
+          const planPeriod = parseLooseText(r[15]);
+          const p2SelfActual = parseLooseNum(r[17]);
+          const p2ChemDate = parseLooseText(r[18]);
+          const p2ChemFarmers = parseLooseNum(r[19]);
+          const inspPeriod = parseLooseText(r[24]);
+          const remark = parseLooseText(r[25]);
+
+          const hasAnyVal = instName || chemKg !== '' || orgKg !== '' || bioL !== '' || selfBuy !== '' || transfer !== '' || p2ChemFarmers !== '' || p2SelfActual !== '';
+          if (!hasAnyVal) continue;
+
+          const matched = resolveMasterBranch(regionHint, lastProv, lastBranch);
+          if (!matched) {
+            unmatched.push(`${sheetName} แถว ${i + 1}: ${lastProv || '-'} / ${lastBranch || '-'}`);
+            continue;
+          }
+
+          const key = matched.key;
+          if (!imported[key]) {
+            imported[key] = {
+              region: matched.region, province: matched.province, branch: matched.branch,
+              p1SelfBuy: 0, p1Transfer: 0,
+              p2SelfBuyActual: '', p2InspectionPeriod: '', branchRemark: '',
+              updatedAt: new Date().toISOString(),
+              institutions: []
+            };
+          }
+          const sub = imported[key];
+          if (selfBuy !== '') sub.p1SelfBuy += Math.round(num(selfBuy));
+          if (transfer !== '') sub.p1Transfer += Math.round(num(transfer));
+          if (p2SelfActual !== '') sub.p2SelfBuyActual = Math.round(num(sub.p2SelfBuyActual)) + Math.round(num(p2SelfActual));
+          if (inspPeriod && !sub.p2InspectionPeriod) sub.p2InspectionPeriod = inspPeriod;
+          if (remark) sub.branchRemark = sub.branchRemark ? (sub.branchRemark + ' | ' + remark) : remark;
+
+          if (instName || chemKg !== '' || orgKg !== '' || bioL !== '') {
+            const inst = makeEmptyInst();
+            inst.name = instName;
+            inst.phone = phone;
+            inst.p1TransferFarmers = transfer !== '' ? Math.round(num(transfer)) : '';
+            inst.chemBrand = chemBrand;
+            inst.chemOfferPrice = chemPrice;
+            inst.chemQtyKg = chemKg; inst.chemQtyRaw = chemKg; inst.chemQtyUnit = 'kg';
+
+            const hasOrg = num(orgKg) > 0;
+            const hasBio = num(bioL) > 0;
+            inst.orgBioMode = (hasOrg && hasBio) ? 'both' : (hasOrg ? 'org_only' : (hasBio ? 'bio_only' : 'none'));
+            inst.orgBrand = orgBrand;
+            inst.orgOfferPrice = orgPrice;
+            inst.orgQtyKg = orgKg; inst.orgQtyRaw = orgKg; inst.orgQtyUnit = 'kg';
+            inst.bioQtyLiter = bioL;
+            inst.p1PlanPeriod = planPeriod;
+            inst.p2TransferFarmers = p2ChemFarmers !== '' ? Math.round(num(p2ChemFarmers)) : '';
+            inst.p2ActualDate = p2ChemDate;
+            sub.institutions.push(inst);
+          }
+        }
+      });
+
+      return { imported, unmatched, formats: Array.from(detectedFormats) };
+    }
+
+    function openImportExcelModal() {
+      const round = getCurrentRound();
+      $('importTargetRoundLabel').textContent = round.title;
+      $('importFileNameDisplay').textContent = 'ยังไม่ได้เลือกไฟล์';
+      $('importExcelFileInput').value = '';
+      $('importPreviewBox').classList.add('hidden');
+      $('confirmImportExcelBtn').disabled = true;
+      pendingImportMap = null;
+      openModal('importExcelModal');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleImportExcelFileChange(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') { showToast('ไม่พบไลบรารีอ่านไฟล์ Excel', true); return; }
+      $('importFileNameDisplay').textContent = file.name;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true });
+          const { imported, unmatched, formats } = parseUploadedExcelWorkbook(wb);
+          const keys = Object.keys(imported);
+          const round = getCurrentRound();
+          const existingSubs = round.submissions || {};
+
+          $('importPreviewBox').classList.remove('hidden');
+          if (!keys.length) {
+            $('importSummaryBanner').className = 'bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800 font-medium';
+            $('importSummaryBanner').textContent = 'ไม่พบข้อมูลสาขาที่ตรงกับโครงสร้างในไฟล์นี้ กรุณาตรวจสอบหัวตารางหรือลองใช้ไฟล์ต้นแบบ';
+            $('importPreviewTbody').innerHTML = '';
+            $('confirmImportExcelBtn').disabled = true;
+            pendingImportMap = null;
+            return;
+          }
+
+          const totalInsts = keys.reduce((a, k) => a + (imported[k].institutions || []).length, 0);
+          $('importSummaryBanner').className = 'bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950 font-medium';
+          $('importSummaryBanner').textContent = `ตรวจพบรูปแบบ: ${formats.join(', ')} • พร้อมนำเข้า ${keys.length} สาขา (${totalInsts} รายการสถาบันฯ) — จะเขียนทับเฉพาะสาขาที่มีในไฟล์นี้`;
+
+          if (unmatched.length) {
+            $('importUnmatchedWarn').classList.remove('hidden');
+            $('importUnmatchedWarn').innerHTML = `<strong>หมายเหตุ:</strong> ข้ามแถวที่ไม่พบชื่อสาขาตรงกับฐานข้อมูล ${unmatched.length} แถว (ตัวอย่าง: ${esc(unmatched.slice(0, 3).join(', '))})`;
+          } else {
+            $('importUnmatchedWarn').classList.add('hidden');
+          }
+
+          $('importPreviewTbody').innerHTML = keys.map(k => {
+            const sub = imported[k];
+            const m = computeBranchMetrics(sub);
+            const hasOld = !!existingSubs[k];
+            return `<tr>
+              <td class="px-2.5 py-1.5 font-medium text-slate-900">${esc(sub.region)} • ${esc(sub.province)} / <strong>${esc(sub.branch)}</strong></td>
+              <td class="px-2.5 py-1.5 text-right tabular-nums">${fmtInt(m.p1Self)}</td>
+              <td class="px-2.5 py-1.5 text-right tabular-nums">${fmtInt(m.p1Trans)}</td>
+              <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold text-emerald-800">${fmtDec(m.p1ChemTons)}</td>
+              <td class="px-2.5 py-1.5 text-center tabular-nums">${m.instCount}</td>
+              <td class="px-2.5 py-1.5 text-center">${hasOld ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">เขียนทับ</span>' : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">เพิ่มใหม่</span>'}</td>
+            </tr>`;
+          }).join('');
+
+          pendingImportMap = imported;
+          $('confirmImportExcelBtn').disabled = false;
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ Excel นี้ได้ กรุณาตรวจสอบไฟล์', true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function confirmImportExcelData() {
+      if (!pendingImportMap) return;
+      const round = getCurrentRound();
+      if (!round.submissions) round.submissions = {};
+      const keys = Object.keys(pendingImportMap);
+
+      keys.forEach(k => {
+        round.submissions[k] = pendingImportMap[k];
+      });
+      saveState();
+      closeModal('importExcelModal');
+      renderOverview();
+      if (currentTab === 'entry') loadSelectedBranchForm();
+
+      if (state.gasUrl) {
+        showToast(`นำเข้า ${keys.length} สาขาแล้ว กำลังซิงก์ไป Google Sheets...`);
+        let synced = 0;
+        for (const k of keys) {
+          try {
+            await fetch(state.gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'saveSubmission', roundId: round.id, payload: pendingImportMap[k] })
+            });
+            synced++;
+          } catch (e) {}
+        }
+        showToast(`นำเข้าและซิงก์ไป Google Sheets สำเร็จ ${synced}/${keys.length} สาขา`);
+      } else {
+        showToast(`นำเข้าข้อมูล ${keys.length} สาขาเข้าสู่ "${round.title}" เรียบร้อยแล้ว`);
+      }
+      pendingImportMap = null;
+    }
+
+    function downloadImportTemplateXlsx() {
+      if (typeof XLSX === 'undefined') return;
+      const sample = [{
+        'เขต': 'ข.ตบ.', 'จังหวัด': 'สุราษฎร์ธานี', 'สาขา': 'บ้านนาสาร',
+        'เฟส1_ซื้อเอง_ราย': 276, 'เฟส1_โอนสิทธิ_ราย': 1100,
+        'เฟส2_ซื้อเองจริง_ราย': '', 'ช่วงตรวจสวน': 'ม.ค. - ก.พ. 2570',
+        'สถาบัน_กลุ่มเกษตรกร': 'ชุมนุมสหกรณ์กองทุนสวนยางสุราษฎร์ธานี จำกัด', 'เบอร์โทร': '081-8919420',
+        'เฟส1_โอนสิทธิสถาบันนี้_ราย': 1100, 'เคมี_ยี่ห้อ': 'รุ่งอรุณ', 'เคมี_เสนอ_บาท': 1095, 'เคมี_ตลาด_บาท': 1120, 'เคมี_แผน_กก': 227500,
+        'รูปแบบอินทรีย์_น้ำหมัก': 'bio_only', 'อินทรีย์_แผน_กก': '', 'น้ำหมัก_แผน_ลิตร': 13605,
+        'เฟส2_โอนสิทธิจริง_ราย': '', 'เฟส2_เคมีจริง_กก': '', 'เฟส2_อินทรีย์จริง_กก': '', 'เฟส2_น้ำหมักจริง_ลิตร': '',
+        'หมายเหตุ': ''
+      }];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(sample);
+      XLSX.utils.book_append_sheet(wb, ws, 'ต้นแบบนำเข้าปุ๋ย');
+      XLSX.writeFile(wb, 'ต้นแบบนำเข้าข้อมูลปุ๋ย_กยท.xlsx');
+      showToast('ดาวน์โหลดไฟล์ต้นแบบเรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
     // 10. EVENT BINDINGS & INIT
     // =========================================================================
     function initEvents() {
@@ -2406,6 +3006,15 @@
           renderOverview();
         };
       });
+
+      // Dashboard Export, Print PDF, Smart Excel Import
+      $('exportDashboardExcelBtn').onclick = exportDashboardCurrentViewXlsx;
+      $('printDashboardPdfBtn').onclick = () => window.print();
+      $('openImportExcelBtn').onclick = openImportExcelModal;
+      $('openImportExcelBtnEntry').onclick = openImportExcelModal;
+      $('importExcelFileInput').onchange = handleImportExcelFileChange;
+      $('confirmImportExcelBtn').onclick = confirmImportExcelData;
+      $('downloadImportTemplateBtn').onclick = downloadImportTemplateXlsx;
 
       // Drill-down pills
       document.querySelectorAll('.drill-pill').forEach(btn => {
